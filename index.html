@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geometric Cosmos</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #010108;
+    }
+    canvas { display: block; }
+    .title {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      color: rgba(255, 255, 255, 0.25);
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      font-size: 13px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="title">Geometric Cosmos</div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    // --- Scene Setup ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x010108);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 30);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+    document.body.appendChild(renderer.domElement);
+
+    // --- Post-Processing ---
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      1.5,  // strength
+      0.4,  // radius
+      0.1   // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // --- Controls ---
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 10;
+    controls.maxDistance = 60;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.5;
+
+    // --- Lighting ---
+    const ambientLight = new THREE.AmbientLight(0x111122, 0.5);
+    scene.add(ambientLight);
+
+    const pointLight1 = new THREE.PointLight(0x00aaff, 2, 50);
+    pointLight1.position.set(10, 10, 10);
+    scene.add(pointLight1);
+
+    const pointLight2 = new THREE.PointLight(0xff0066, 1.5, 50);
+    pointLight2.position.set(-10, -5, 5);
+    scene.add(pointLight2);
+
+    const pointLight3 = new THREE.PointLight(0xffaa00, 1, 30);
+    pointLight3.position.set(0, -10, -10);
+    scene.add(pointLight3);
+
+    // --- 1. Central Icosahedron (solid + wireframe) ---
+    const icoGeom = new THREE.IcosahedronGeometry(5, 0);
+
+    const icoSolid = new THREE.Mesh(icoGeom, new THREE.MeshPhysicalMaterial({
+      color: 0x0088ff,
+      transparent: true,
+      opacity: 0.15,
+      roughness: 0.1,
+      metalness: 0.3,
+      side: THREE.DoubleSide,
+    }));
+    scene.add(icoSolid);
+
+    const icoEdges = new THREE.EdgesGeometry(icoGeom);
+    const icoWire = new THREE.LineSegments(icoEdges, new THREE.LineBasicMaterial({
+      color: 0x00ffff,
+      transparent: true,
+      opacity: 0.9,
+    }));
+    scene.add(icoWire);
+
+    // --- 2. Orbiting Dodecahedron ---
+    const dodecGeom = new THREE.DodecahedronGeometry(2, 0);
+    const dodecEdges = new THREE.EdgesGeometry(dodecGeom);
+    const dodecWire = new THREE.LineSegments(dodecEdges, new THREE.LineBasicMaterial({
+      color: 0xff00ff,
+      transparent: true,
+      opacity: 0.8,
+    }));
+    scene.add(dodecWire);
+
+    // --- 3. Orbiting Octahedron ---
+    const octaGeom = new THREE.OctahedronGeometry(1.5, 0);
+    const octaMesh = new THREE.Mesh(octaGeom, new THREE.MeshStandardMaterial({
+      color: 0x4400ff,
+      emissive: 0x4400ff,
+      emissiveIntensity: 0.5,
+      transparent: true,
+      opacity: 0.7,
+      wireframe: false,
+    }));
+    scene.add(octaMesh);
+
+    const octaEdges = new THREE.EdgesGeometry(octaGeom);
+    const octaWireMesh = new THREE.LineSegments(octaEdges, new THREE.LineBasicMaterial({
+      color: 0x8844ff,
+      transparent: true,
+      opacity: 0.9,
+    }));
+    scene.add(octaWireMesh);
+
+    // --- 4. Orbiting Tetrahedron ---
+    const tetraGeom = new THREE.TetrahedronGeometry(1.2, 0);
+    const tetraEdges = new THREE.EdgesGeometry(tetraGeom);
+    const tetraWire = new THREE.LineSegments(tetraEdges, new THREE.LineBasicMaterial({
+      color: 0xffaa00,
+      transparent: true,
+      opacity: 0.9,
+    }));
+    scene.add(tetraWire);
+
+    // --- 5. Outer Geodesic Cage ---
+    const cageGeom = new THREE.IcosahedronGeometry(12, 1);
+    const cageEdges = new THREE.EdgesGeometry(cageGeom);
+    const cageWire = new THREE.LineSegments(cageEdges, new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.08,
+    }));
+    scene.add(cageWire);
+
+    // --- 6. Inner Wireframe Cube ---
+    const cubeGeom = new THREE.BoxGeometry(7, 7, 7);
+    const cubeEdges = new THREE.EdgesGeometry(cubeGeom);
+    const cubeWire = new THREE.LineSegments(cubeEdges, new THREE.LineBasicMaterial({
+      color: 0x4444ff,
+      transparent: true,
+      opacity: 0.25,
+    }));
+    scene.add(cubeWire);
+
+    // --- Particle System ---
+    const PARTICLE_COUNT = 200;
+    const particlePositions = new Float32Array(PARTICLE_COUNT * 3);
+    const particleSpeeds = [];
+    const particleOffsets = [];
+
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      // Uniform spherical distribution
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = 5 + Math.random() * 10;
+
+      particlePositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      particlePositions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      particlePositions[i * 3 + 2] = r * Math.cos(phi);
+
+      particleSpeeds.push(0.1 + Math.random() * 0.3);
+      particleOffsets.push(Math.random() * Math.PI * 2);
+    }
+
+    const particleGeom = new THREE.BufferGeometry();
+    particleGeom.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+
+    const particleMaterial = new THREE.PointsMaterial({
+      size: 0.1,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    const particles = new THREE.Points(particleGeom, particleMaterial);
+    const particleGroup = new THREE.Group();
+    particleGroup.add(particles);
+    scene.add(particleGroup);
+
+    // Store original positions for animation
+    const originalPositions = new Float32Array(particlePositions);
+
+    // Connection lines
+    const MAX_CONNECTIONS = 800;
+    const linePositions = new Float32Array(MAX_CONNECTIONS * 6);
+    const lineColors = new Float32Array(MAX_CONNECTIONS * 6);
+
+    const lineGeom = new THREE.BufferGeometry();
+    lineGeom.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+    lineGeom.setAttribute('color', new THREE.BufferAttribute(lineColors, 3));
+    lineGeom.setDrawRange(0, 0);
+
+    const lineMaterial = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    const connectionLines = new THREE.LineSegments(lineGeom, lineMaterial);
+    particleGroup.add(connectionLines);
+
+    // --- Mouse Tracking ---
+    let mouseX = 0, mouseY = 0;
+
+    document.addEventListener('mousemove', (e) => {
+      mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+    });
+
+    // --- Window Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- Helper: rebuild particle connections ---
+    function rebuildConnections() {
+      const pos = particleGeom.attributes.position.array;
+      let lineIndex = 0;
+      const connectionDist = 3.5;
+      const connectionDistSq = connectionDist * connectionDist;
+
+      for (let i = 0; i < PARTICLE_COUNT && lineIndex < MAX_CONNECTIONS; i++) {
+        const ix = pos[i * 3];
+        const iy = pos[i * 3 + 1];
+        const iz = pos[i * 3 + 2];
+
+        for (let j = i + 1; j < PARTICLE_COUNT && lineIndex < MAX_CONNECTIONS; j++) {
+          const jx = pos[j * 3];
+          const jy = pos[j * 3 + 1];
+          const jz = pos[j * 3 + 2];
+
+          const dx = ix - jx;
+          const dy = iy - jy;
+          const dz = iz - jz;
+          const distSq = dx * dx + dy * dy + dz * dz;
+
+          if (distSq < connectionDistSq) {
+            const alpha = 1.0 - distSq / connectionDistSq;
+            const idx = lineIndex * 6;
+
+            linePositions[idx] = ix;
+            linePositions[idx + 1] = iy;
+            linePositions[idx + 2] = iz;
+            linePositions[idx + 3] = jx;
+            linePositions[idx + 4] = jy;
+            linePositions[idx + 5] = jz;
+
+            // Cyan-to-white gradient based on distance
+            lineColors[idx] = 0.2 + alpha * 0.5;
+            lineColors[idx + 1] = 0.6 + alpha * 0.4;
+            lineColors[idx + 2] = 0.8 + alpha * 0.2;
+            lineColors[idx + 3] = 0.2 + alpha * 0.5;
+            lineColors[idx + 4] = 0.6 + alpha * 0.4;
+            lineColors[idx + 5] = 0.8 + alpha * 0.2;
+
+            lineIndex++;
+          }
+        }
+      }
+
+      lineGeom.setDrawRange(0, lineIndex * 2);
+      lineGeom.attributes.position.needsUpdate = true;
+      lineGeom.attributes.color.needsUpdate = true;
+    }
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = performance.now() * 0.001;
+
+      // Central icosahedron rotation
+      icoSolid.rotation.x = time * 0.15;
+      icoSolid.rotation.y = time * 0.2;
+      icoWire.rotation.x = time * 0.15;
+      icoWire.rotation.y = time * 0.2;
+
+      // Color cycling on icosahedron wireframe
+      const icoHue = (time * 0.05) % 1.0;
+      icoWire.material.color.setHSL(icoHue, 0.9, 0.6);
+
+      // Dodecahedron orbit
+      dodecWire.position.x = Math.cos(time * 0.3) * 8;
+      dodecWire.position.z = Math.sin(time * 0.3) * 8;
+      dodecWire.position.y = Math.sin(time * 0.5) * 2;
+      dodecWire.rotation.x = time * 0.5;
+      dodecWire.rotation.y = time * 0.3;
+      const dodecHue = (time * 0.08 + 0.33) % 1.0;
+      dodecWire.material.color.setHSL(dodecHue, 0.8, 0.6);
+
+      // Octahedron orbit (tilted plane)
+      const octaAngle = time * 0.4;
+      octaMesh.position.x = Math.cos(octaAngle) * 6;
+      octaMesh.position.y = Math.sin(octaAngle) * 6 * Math.cos(Math.PI / 4);
+      octaMesh.position.z = Math.sin(octaAngle) * 6 * Math.sin(Math.PI / 4);
+      octaMesh.rotation.x = time * 0.6;
+      octaMesh.rotation.z = time * 0.4;
+      octaWireMesh.position.copy(octaMesh.position);
+      octaWireMesh.rotation.copy(octaMesh.rotation);
+      const octaHue = (time * 0.06 + 0.66) % 1.0;
+      octaMesh.material.emissive.setHSL(octaHue, 0.8, 0.3);
+      octaMesh.material.color.setHSL(octaHue, 0.7, 0.4);
+      octaWireMesh.material.color.setHSL(octaHue, 0.9, 0.7);
+
+      // Tetrahedron orbit
+      const tetraAngle = time * 0.6;
+      tetraWire.position.x = Math.sin(tetraAngle) * 5;
+      tetraWire.position.y = Math.cos(tetraAngle * 0.7) * 4;
+      tetraWire.position.z = Math.cos(tetraAngle) * 5;
+      tetraWire.rotation.x = time * 0.8;
+      tetraWire.rotation.y = time * 0.6;
+      const tetraHue = (time * 0.1 + 0.15) % 1.0;
+      tetraWire.material.color.setHSL(tetraHue, 0.9, 0.6);
+
+      // Outer cage slow rotation
+      cageWire.rotation.y = -time * 0.02;
+      cageWire.rotation.x = time * 0.015;
+
+      // Inner cube counter-rotation
+      cubeWire.rotation.x = time * 0.1;
+      cubeWire.rotation.y = -time * 0.08;
+      cubeWire.rotation.z = time * 0.05;
+
+      // Update particle positions
+      const pos = particleGeom.attributes.position.array;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        pos[i3] = originalPositions[i3] + Math.sin(time * particleSpeeds[i] + particleOffsets[i]) * 0.5;
+        pos[i3 + 1] = originalPositions[i3 + 1] + Math.cos(time * particleSpeeds[i] * 0.8 + particleOffsets[i]) * 0.5;
+        pos[i3 + 2] = originalPositions[i3 + 2] + Math.sin(time * particleSpeeds[i] * 0.6 + particleOffsets[i] * 1.5) * 0.5;
+      }
+      particleGeom.attributes.position.needsUpdate = true;
+
+      // Rebuild connections
+      rebuildConnections();
+
+      // Mouse parallax on particle group
+      particleGroup.rotation.y += (mouseX * 0.1 - particleGroup.rotation.y) * 0.02;
+      particleGroup.rotation.x += (-mouseY * 0.1 - particleGroup.rotation.x) * 0.02;
+
+      // Orbit point lights
+      pointLight1.position.x = Math.cos(time * 0.1) * 15;
+      pointLight1.position.z = Math.sin(time * 0.1) * 15;
+      pointLight1.position.y = Math.sin(time * 0.15) * 8;
+
+      pointLight2.position.x = Math.cos(time * 0.13 + 2) * 12;
+      pointLight2.position.z = Math.sin(time * 0.13 + 2) * 12;
+
+      pointLight3.position.y = Math.sin(time * 0.08) * 10 - 5;
+      pointLight3.position.x = Math.cos(time * 0.07) * 8;
+
+      // Update controls and render
+      controls.update();
+      composer.render();
+    }
+
+    animate();
+  </script>
+</body>
+</html>
